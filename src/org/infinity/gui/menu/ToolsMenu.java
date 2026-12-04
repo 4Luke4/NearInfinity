@@ -50,6 +50,8 @@ import org.infinity.icon.Icons;
 import org.infinity.resource.Profile;
 import org.infinity.resource.ResourceFactory;
 import org.infinity.resource.cre.browser.CreatureBrowser;
+import org.infinity.resource.cre.editor.CreatureAnimationEditor;
+import org.infinity.resource.cre.editor.EditorSupport;
 
 /**
  * Handles Game menu items for the {@link BrowserMenuBar}.
@@ -92,6 +94,7 @@ public class ToolsMenu extends JMenu implements BrowserSubMenu, ActionListener {
   private final JMenuItem toolConvImageToMos;
   private final JMenuItem toolConvImageToTis;
   private final JMenuItem toolConvImagesToTis;
+  private final JMenuItem toolConvCreatureAnimation;
   private final JMenuItem toolConvImageToPvrz;
 
   private final JCheckBoxMenuItem toolConsole;
@@ -234,6 +237,12 @@ public class ToolsMenu extends JMenu implements BrowserSubMenu, ActionListener {
     toolConvImagesToTis = BrowserMenuBar.makeMenuItem("Batch images to TIS...", KeyEvent.VK_I,
         Icons.ICON_APPLICATION_16.getIcon(), -1, this);
     convertMenu.add(toolConvImagesToTis);
+
+    toolConvCreatureAnimation = BrowserMenuBar.makeMenuItem("Creature Animation Editor...", KeyEvent.VK_E,
+        Icons.ICON_CRE_VIEWER_24.getIcon(), -1, this);
+    toolConvCreatureAnimation.setToolTipText("Available for BG:EE, BG:SoD, BG2:EE, IWD:EE and BG:EET");
+    toolConvCreatureAnimation.setEnabled(EditorSupport.isGameSupported());
+    convertMenu.add(toolConvCreatureAnimation);
     // *** End Convert submenu ***
 
     addSeparator();
@@ -303,6 +312,7 @@ public class ToolsMenu extends JMenu implements BrowserSubMenu, ActionListener {
 
   public void gameLoaded() {
     toolSplProtEncoder.setEnabled(Profile.isEnhancedEdition() && ResourceFactory.resourceExists("SPLPROT.2DA"));
+    toolConvCreatureAnimation.setEnabled(EditorSupport.isGameSupported());
   }
 
   public JMenuItem getDumpDebugInfoItem() {
@@ -405,6 +415,8 @@ public class ToolsMenu extends JMenu implements BrowserSubMenu, ActionListener {
       ChildFrame.show(ConvertToTis.class, ConvertToTis::new);
     } else if (event.getSource() == toolConvImagesToTis) {
       ChildFrame.show(ConvertToTisBatch.class, ConvertToTisBatch::new);
+    } else if (event.getSource() == toolConvCreatureAnimation) {
+      ChildFrame.show(CreatureAnimationEditor.class, CreatureAnimationEditor::new);
     } else if (event.getSource() == toolConvImageToMos) {
       ChildFrame.show(ConvertToMos.class, ConvertToMos::new);
     } else if (event.getSource() == toolConvImageToBmp) {
