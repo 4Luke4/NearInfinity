@@ -9,6 +9,8 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.stream.Collectors;
+
 
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
@@ -239,8 +241,9 @@ public class ToolsMenu extends JMenu implements BrowserSubMenu, ActionListener {
     convertMenu.add(toolConvImagesToTis);
 
     toolConvCreatureAnimation = BrowserMenuBar.makeMenuItem("Creature Animation Editor...", KeyEvent.VK_E,
-        Icons.ICON_CRE_VIEWER_24.getIcon(), -1, this);
-    toolConvCreatureAnimation.setToolTipText("Available for BG:EE, BG:SoD, BG2:EE, IWD:EE and BG:EET");
+        Icons.ICON_APPLICATION_16.getIcon(), -1, this);
+    toolConvCreatureAnimation.setToolTipText("Available for: " + EditorSupport.getSupportedGames().stream()
+        .map(Profile.Game::getTitle).collect(Collectors.joining(", ")));
     toolConvCreatureAnimation.setEnabled(EditorSupport.isGameSupported());
     convertMenu.add(toolConvCreatureAnimation);
     // *** End Convert submenu ***
