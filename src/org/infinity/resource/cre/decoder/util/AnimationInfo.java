@@ -300,7 +300,7 @@ public class AnimationInfo {
       retVal = (type == this);
 
       if (!retVal) {
-        retVal = contains(value, rangeMap.get(Profile.getGame()));
+        retVal = contains(value, rangeMap.get(game));
       }
       return retVal;
     }
