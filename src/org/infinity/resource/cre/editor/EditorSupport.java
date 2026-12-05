@@ -34,8 +34,10 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
  * code. {@code 0x2###} maps to {@code MonsterLayeredSpell}, {@code 0x8###} to {@code MonsterLayered} and {@code 0xE###}
  * to {@code MonsterIcewind}. Ids in {@code 0x7###} map to {@code MonsterOld} for a fixed set of sub-ranges and to
- * {@code Monster} otherwise (see {@link AnimationInfo.Type#MONSTER_OLD} and {@link AnimationInfo.Type#MONSTER}).
- * A new id cannot change which class handles it.</li>
+ * {@code Monster} otherwise. {@link AnimationInfo.Type#MONSTER_OLD} and {@link AnimationInfo.Type#MONSTER} reproduce
+ * this split exactly: the engine's decision, executed from its machine code for every id in {@code 0x7000-0x7FFF} in
+ * all three builds, matches the ranges defined there for BG:EE, BG:SoD, BG2:EE, IWD:EE and EET. A new id cannot change
+ * which class handles it.</li>
  * <li>Every supported class first tries to load an INI resource named after the animation id (four lowercase hex
  * digits, e.g. {@code e265}). The INI must contain {@code [general]} and the class section, which is
  * {@code [monster_layered]} (0x8###), {@code [monster_layered_spell]} (0x2###), {@code [monster]} or
@@ -55,6 +57,13 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * code derived from the item header's animation field). {@code EquipShield} and {@code EquipHelmet} are overridden only
  * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
  * overlay. {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
+ * <li>{@code CItem::Equip} dispatches on the type returned by {@code CItem::TranslateAnimationType} (armor, helmet,
+ * shield or weapon) to the matching virtual method. For a ranged attack, {@code CGameSprite::EquipAll} and
+ * {@code CGameSprite::SelectWeaponAbility} also call {@code CItem::Equip} for the launcher returned by
+ * {@code CGameSprite::GetLauncher}, so a launcher is a separate item with its own animation code. The weapon path has
+ * a second {@code EquipWeapon} call site, used when the equipment slot argument is 9, which appends {@code "O"} to the
+ * code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
+ * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the other classes read just bit 7 ({@code "Left-handed"}).</li>
  * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
  * strings ({@code resref_weapon1}, {@code resref_weapon2}) and build {@code <resref><code>G1}, {@code G1E},
  * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
