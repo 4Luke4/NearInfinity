@@ -119,7 +119,29 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * ability's animation block (the {@code "Is bullet?"} field at ability offset 0x36) and stores 4 in one member of the
  * animation object and 0x34 in another when it is non-zero, or 3 and 0x33 when it is zero. In the BG2:EE data a sling
  * ({@code SLNG01}) has that field set while a bow ({@code BOW01}) and a crossbow ({@code XBOW01}) do not. How the two
- * members are used afterwards was not traced. The function contains the same instructions in all three builds.</li>
+ * members are used afterwards is described next. The function contains the same instructions in all three builds.</li>
+ * <li>The two members written by the bullet branch are the current shoot cycle group and the current shoot split
+ * character: the engine names their setters {@code SetCurrentShootSequence} and {@code SetCurrentShootSplit}, and the
+ * constructor initializes them to 3 and {@code '3'}. The class reads them only in {@code SetSequence}: for the shoot
+ * sequence it opens the BAM named {@code <resref>G2} followed by the split character and plays the cycle group
+ * (cycles 9N to 9N+8, selected by direction) given by the first member. Unless something else writes them, a weapon
+ * without a bullet ability therefore shoots with {@code <resref>G23} and one with a bullet ability (a sling) with
+ * {@code <resref>G24}. The only caller of the two setters is {@code CGameSprite::SetSequence}, and only when the
+ * animation id is {@code 0x7F3D} ({@code MELISSAN} in the BG2:EE {@code ANIMATE.IDS}): for that id it rolls 0-99 on
+ * every attack and plays slash below 25, backslash below 50, jab below 75, otherwise the shoot sequence, with group 3
+ * and {@code '3'} below 88 and group 4 and {@code '4'} from 88. The call sites are the same in all three builds.</li>
+ * <li>The body BAMs of {@code Monster} are chosen by {@code SetSequence} from the engine's sequence id
+ * ({@code CGameSprite::SEQ_*}, identical in all builds). The name is {@code <resref>G1} or {@code <resref>G2},
+ * followed by one digit or nothing, and the cycle group the sequence plays: awake {@code G17} (group 7), cast
+ * {@code G26} (6), conjure {@code G25} (5), damage {@code G13} (3), die {@code G14} (4), head turn {@code G12} (2),
+ * ready, emerge and hide {@code G1} (1), shoot {@code G23} or {@code G24} (3 or 4, see above), twitch {@code G15} (5),
+ * walk {@code G11} (0), attack slash {@code G2} (0), attack backslash {@code G21} (1), attack jab {@code G22} (2) and
+ * sleep {@code G16} (6). The vanilla BAMs agree: for example {@code MRAKG11} has pixel data only in cycle group 0,
+ * {@code MRAKG12} in group 2 and {@code MRAKG26} in group 6, and every file of a family keeps the full group numbering
+ * ({@code MRAKG11}-{@code MRAKG15} and {@code MRAKG1} have 54 cycles, {@code MRAKG2}, {@code MRAKG21}-{@code MRAKG26}
+ * have 63). {@code SetSequence} has no case for the plain {@code SEQ_ATTACK} id (0), so what is played for it was not
+ * traced. Only the sleep and awake cases build the {@code G16} and {@code G17} names. The tables are the same in all
+ * three builds.</li>
  * <li>{@code MonsterIcewind} builds {@code <resref><letter><seq>} and the east-facing variant
  * {@code <resref><letter><seq>E} for the twelve sequence codes {@code A1}, {@code A2}, {@code A3}, {@code A4},
  * {@code Gu}, {@code Sl}, {@code GH}, {@code Sd}, {@code Sc}, {@code Sp}, {@code Ca} and {@code Wk}. The letter is the
