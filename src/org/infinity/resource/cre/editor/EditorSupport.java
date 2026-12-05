@@ -19,6 +19,81 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * Animation families are not duplicated here: they are resolved through {@link AnimationInfo.Type}, which already
  * knows the animation id ranges valid for each game profile.
  * </p>
+ *
+ * <h2>Engine facts the editor design relies on</h2>
+ * <p>
+ * Determined by inspecting the BG:EE, BG2:EE and IWD:EE 2.7.3.0 executables together with their symbols, and checked
+ * against resources of the installed games. The {@code EquipWeapon} overrides, {@code SetAnimationType}, the
+ * {@code Unmarshal} functions, {@code CItem::Equip} and {@code CItem::TranslateAnimationType} were compared across the
+ * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. Of the
+ * class constructors, the INI handling and the key names read are the same in all builds, while the remainder of the
+ * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors differs in IWD:EE. Class and method names
+ * are the engine's own symbol names. BG:SoD runs on the BG:EE executable and EET on the BG2:EE one, which is taken
+ * from the premise of this tool rather than verified here.
+ * </p>
+ * <ul>
+ * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
+ * code. {@code 0x2###} maps to {@code MonsterLayeredSpell}, {@code 0x8###} to {@code MonsterLayered} and {@code 0xE###}
+ * to {@code MonsterIcewind}. Ids in {@code 0x7###} map to {@code MonsterOld} for a fixed set of sub-ranges and to
+ * {@code Monster} otherwise. {@link AnimationInfo.Type#MONSTER_OLD} and {@link AnimationInfo.Type#MONSTER} reproduce
+ * this split exactly: the engine's decision, executed from its machine code for every id in {@code 0x7000-0x7FFF} in
+ * all three builds, matches the ranges defined there for BG:EE, BG:SoD, BG2:EE, IWD:EE and EET. A new id cannot change
+ * which class handles it.</li>
+ * <li>Every supported class first tries to load an INI resource named after the animation id (four lowercase hex
+ * digits, e.g. {@code e265}). The INI must contain {@code [general]} and the class section, which is
+ * {@code [monster_layered]} (0x8###), {@code [monster_layered_spell]} (0x2###), {@code [monster]} or
+ * {@code [monster_old]} (0x7###) or {@code [monster_icewind]} (0xE###); all of them read a {@code resref} key, the
+ * prefix of the BAM names. If the INI or its class section is missing, the constructor falls back to fixed per-id
+ * tables. A new animation id can therefore be defined with resources only (an INI plus BAM files). Vanilla INIs with
+ * the class section and {@code resref} were read for 0x7### ({@code 7a00}, {@code 7f14}), 0xE### ({@code e265}) and
+ * 0x8### ({@code 8000}). The vanilla 0x2### INIs use {@code [monster_layered]}, which {@code MonsterLayeredSpell}
+ * does not read, so vanilla 0x2### ids come from the fallback table; for this family the INI path is established from
+ * the code only.</li>
+ * <li>{@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} match INI keys through a token made of the key's
+ * first four characters (case-insensitive; for example {@code resref} is recognized as {@code RESR}).
+ * {@code MonsterLayered} compares exact lowercase key names and reads {@code resref}, {@code resref_weapon1},
+ * {@code resref_weapon2} and {@code hide_weapons}. {@code MonsterLayeredSpell} mixes both: tokens for most keys, and
+ * exact names for {@code resref}, {@code resref_weapon1} and {@code resref_weapon2}.</li>
+ * <li>Equipment overlays are applied through the virtual {@code EquipWeapon} (called from {@code CItem::Equip} with a
+ * code derived from the item header's animation field). {@code EquipShield} and {@code EquipHelmet} are overridden only
+ * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
+ * overlay. {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
+ * <li>{@code CItem::Equip} dispatches on the type returned by {@code CItem::TranslateAnimationType} (armor, helmet,
+ * shield or weapon) to the matching virtual method. The equipment index it takes follows the game's {@code SLOTS.IDS}
+ * (for example 0 amulet, 1 armor, 6 helmet, 9 shield, 10 fist, 35-38 the four weapon slots), not the slot order of the
+ * CRE file. Evidence: the sprite's equipment array has 39 entries ({@code CGameSprite::RemoveBags} iterates exactly
+ * that many) and is directly followed by the selected-weapon byte, which {@code RemoveBags} resets to 10; the selected
+ * weapon is equipped separately from the ten fixed indices 0-9 that {@code CGameSprite::EquipAll} handles;
+ * {@code CGameSprite::DisableOffhand} tests the flags of the item at the selected index; {@code CItem::Equip} calls
+ * {@code DisableOffhand} for index 9, and unequips index 9 when the item is two-handed (bit 1); and vanilla creatures
+ * keep their weapons in CRE slot 9 while their animation codes match {@code resref_weapon1/2} exactly (for example the
+ * gnoll halberd {@code HALB01}, code {@code HB}). {@code EquipAll} and {@code SelectWeaponAbility} also call
+ * {@code CItem::Equip} for the launcher that {@code CGameSprite::GetLauncher} returns for the selected ability, so a
+ * launcher is a separate item with its own animation code. The weapon path has a second {@code EquipWeapon} call site
+ * for a weapon-type item placed in the shield slot (index 9), i.e. an off-hand weapon: it appends {@code "O"} to the
+ * code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
+ * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the supported overrides read the flags only to test bit 7
+ * ({@code "Left-handed"}).</li>
+ * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
+ * strings ({@code resref_weapon1}, {@code resref_weapon2}) and build {@code <resref><code>G1}, {@code G1E},
+ * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
+ * mismatch.</li>
+ * <li>{@code Monster} builds {@code <resref>G1<code>} and {@code <resref>G2<code>}, with a code of up to two
+ * characters (for example {@code MFIGG1AX}, {@code MKULG1SL}), and has a branch selected by the ability's "is bullet"
+ * flag.</li>
+ * <li>{@code MonsterIcewind} builds {@code <resref><letter><seq>} and the east-facing variant
+ * {@code <resref><letter><seq>E} for the twelve sequence codes {@code A1}, {@code A2}, {@code A3}, {@code A4},
+ * {@code Gu}, {@code Sl}, {@code GH}, {@code Sd}, {@code Sc}, {@code Sp}, {@code Ca} and {@code Wk}. The letter is the
+ * first character of the item's animation code; there is no list of allowed letters, so the overlay depends only on
+ * which BAM files exist (for example
+ * {@code MBA1AA1} and {@code MBA1MGH}). No overlay is built for the death and twitch sequences.</li>
+ * </ul>
+ * <p>
+ * Design decision: weapons, shields and dual-wielding are to be provided as complete bodies rendered together, with
+ * one animation id per equipment combination, rather than relying on the engine overlays above. Generated resource
+ * names must be handled case-insensitively, since the engine's own literals are mixed-case (for example
+ * {@code MGo1}).
+ * </p>
  */
 public final class EditorSupport {
   /** Game profiles supported by the editor. All of them share the Enhanced Edition engine. */
