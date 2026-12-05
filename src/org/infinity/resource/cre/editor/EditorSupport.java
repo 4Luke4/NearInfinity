@@ -25,9 +25,15 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * Determined by inspecting the BG:EE, BG2:EE and IWD:EE 2.7.3.0 executables together with their symbols, and checked
  * against resources of the installed games. The {@code EquipWeapon} overrides, {@code SetAnimationType}, the
  * {@code Unmarshal} functions, {@code CItem::Equip} and {@code CItem::TranslateAnimationType} were compared across the
- * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. Of the
- * class constructors, the INI handling and the key names read are the same in all builds, while the remainder of the
- * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors differs in IWD:EE. Class and method names
+ * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. The
+ * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors, which hold the fixed per-id fallback
+ * tables, were compared the same way: BG:EE and BG2:EE are identical, and IWD:EE has the same instruction sequence
+ * with the same called symbols and string operands. It differs only in the displacements of its calls and
+ * table accesses, since the functions sit at other addresses, and the jump tables and the index table inside the
+ * functions hold the same entries relative to the start of the function. Besides string literals, the constructors
+ * refer only to engine-wide named constants and objects (for example {@code MIRROR_BAM}, {@code TYPE_RANGE},
+ * {@code DIR_N}); the contents of those were not compared. The BG:EE and BG2:EE executables are distinct files, so
+ * these comparisons involve three independent binaries. Class and method names
  * are the engine's own symbol names. BG:SoD runs on the BG:EE executable: the Steam install of BG:EE ships SoD as
  * the data archive {@code dlc/sod-dlc.zip}, which contains no executable or library, and its {@code Baldur.exe} is the
  * inspected build. That EET runs on the BG2:EE executable is taken from the premise of this tool and was not verified
