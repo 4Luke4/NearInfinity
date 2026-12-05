@@ -49,8 +49,10 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * tables. A new animation id can therefore be defined with resources only (an INI plus BAM files). Vanilla INIs with
  * the class section and {@code resref} were read for 0x7### ({@code 7a00}, {@code 7f14}), 0xE### ({@code e265}) and
  * 0x8### ({@code 8000}). The vanilla 0x2### INIs use {@code [monster_layered]}, which {@code MonsterLayeredSpell}
- * does not read, so vanilla 0x2### ids come from the fallback table; for this family the INI path is established from
- * the code only.</li>
+ * does not read, so vanilla 0x2### ids come from the fallback table. For this family the INI path is established from
+ * the code only, but in all three builds: {@code MonsterLayeredSpell::Unmarshal} loads the INI, reads
+ * {@code [general]} through the common routine, then looks up the {@code monster_layered_spell} section and reads
+ * {@code resref} from it. No vanilla resource demonstrates it.</li>
  * <li>The engine does not look up {@code ANIMATE.IDS} to render a creature. The executables contain no string
  * {@code animate} (searched case-insensitively, as ASCII and as UTF-16LE, in all three builds), and the selection of
  * the animation class and of the INI resource above uses the numeric id only. The id list loader
