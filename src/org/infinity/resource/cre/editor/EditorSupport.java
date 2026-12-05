@@ -65,6 +65,16 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * for the symbolic names used when scripts are compiled or decompiled, and for Near Infinity itself, which reads it to
  * name animations. An animation id missing from {@code ANIMATE.IDS} is still resolved by the engine through its
  * numeric value; whether the script compiler accepts a bare number was not traced.</li>
+ * <li>The {@code animation_type} key of {@code [general]} is written but never read. The engine's {@code Marshal}
+ * routine emits {@code animation_type=%04x} in its {@code [general]} output, and that format string is the only
+ * occurrence of the name in the executables. The routine that reads {@code [general]}
+ * ({@code CGameAnimationType::Unmarshal(CMemINISection*)}, 1286 bytes in all three builds) decodes keys by their first
+ * four characters ({@code OUTL}, {@code BRIG}, {@code COMB}, {@code MOVE}, {@code HEIG}, {@code LIGH}, {@code ELLI},
+ * {@code WALK}, {@code MULT}, {@code SOUN}, {@code COLO}, {@code PERS}, {@code CAST}, {@code NEW_}) and compares a few
+ * exact names ({@code combat_round_0} to {@code combat_round_4}, {@code color_blood}, {@code color_chunks},
+ * {@code sound_freq}, {@code sound_ref}); neither covers {@code animation_type}. The packed token {@code ANIM} does
+ * not occur anywhere in the code section of any of the three builds, and the name occurs nowhere else in the image,
+ * so no other routine can compare against it. The key is therefore not read, and an INI does not depend on it.</li>
  * <li>{@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} match INI keys through a token made of the key's
  * first four characters (case-insensitive; for example {@code resref} is recognized as {@code RESR}).
  * {@code MonsterLayered} compares exact lowercase key names and reads {@code resref}, {@code resref_weapon1},
