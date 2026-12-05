@@ -22,34 +22,44 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  *
  * <h2>Engine facts the editor design relies on</h2>
  * <p>
- * Determined by inspecting the game executables (BG:EE, BG2:EE and IWD:EE builds 2.7.3.0, with symbols). The relevant code
- * paths are identical across the three builds. Class and method names below are the engine's own symbol names.
+ * Determined by inspecting the BG:EE, BG2:EE and IWD:EE 2.7.3.0 executables together with their symbols, and checked
+ * against resource names found in the installed games. The code cited below was compared across the three builds
+ * and is identical, apart from the placement of compiler-generated jump tables. Class and method names are the
+ * engine's own symbol names.
  * </p>
  * <ul>
  * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
  * code. {@code 0x2###} maps to {@code MonsterLayeredSpell}, {@code 0x8###} to {@code MonsterLayered} and {@code 0xE###}
  * to {@code MonsterIcewind}. Ids in {@code 0x7###} map to {@code MonsterOld} for a fixed set of sub-ranges and to
  * {@code Monster} otherwise (see {@link AnimationInfo.Type#MONSTER_OLD} and {@link AnimationInfo.Type#MONSTER}).
- * New ids therefore cannot change which class handles them.</li>
- * <li>Per-animation attributes are read from an INI resource by {@code &lt;Class&gt;::Unmarshal}. For {@code 0x8###}
- * and {@code 0x2###} the {@code [monster_layered]} section provides {@code resref}, {@code resref_weapon1},
- * {@code resref_weapon2} and {@code hide_weapons}. Defining a new animation id therefore needs only resources (an INI
- * plus BAM files), not engine changes.</li>
- * <li>Equipment overlays are applied through the virtual {@code EquipWeapon} (called from {@code CItem::Equip} with the
- * animation code derived from the item header). {@code EquipShield} and {@code EquipHelmet} are overridden only by
- * {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet overlay.
- * {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
+ * A new id cannot change which class handles it.</li>
+ * <li>Each class reads its attributes from an INI resource in its {@code Unmarshal} method. {@code MonsterLayered}
+ * reads {@code resref}, {@code resref_weapon1}, {@code resref_weapon2} and {@code hide_weapons} from
+ * {@code [monster_layered]}; {@code MonsterLayeredSpell} reads {@code resref}, {@code resref_weapon1} and
+ * {@code resref_weapon2} from {@code [monster_layered_spell]}. For these two families (0x8### and 0x2###) a new
+ * animation id can therefore be defined with resources only (an INI plus BAM files).</li>
+ * <li>{@code Monster} (0x7###) reads only {@code [general]} and {@code [monster]} ({@code palette1},
+ * {@code palette2}), {@code MonsterOld} reads {@code [monster_old]} and {@code MonsterIcewind} (0xE###) reads
+ * {@code [general]} and {@code [monster_icewind]}. None of them reads a {@code resref} key, and their constructors
+ * contain fixed lists of resource name prefixes. Whether new ids can be defined for these families by resources
+ * alone has not been established.</li>
+ * <li>Equipment overlays are applied through the virtual {@code EquipWeapon} (called from {@code CItem::Equip} with a
+ * code derived from the item header's animation field). {@code EquipShield} and {@code EquipHelmet} are overridden only
+ * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
+ * overlay. {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
  * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
  * strings ({@code resref_weapon1}, {@code resref_weapon2}) and build {@code <resref><code>G1}, {@code G1E},
- * {@code G2}, {@code G2E}. At most two weapon codes can therefore be served per id, and no overlay is drawn on a
+ * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
  * mismatch.</li>
- * <li>{@code Monster} (0x7###) builds {@code <resref>G1|G2<code>} with a code of up to two characters, and has a
- * branch selected by the ability's "is bullet" flag.</li>
+ * <li>{@code Monster} builds {@code <resref>G1<code>} and {@code <resref>G2<code>}, with a code of up to two
+ * characters (for example {@code MFIGG1AX}, {@code MKULG1SL}), and has a branch selected by the ability's "is bullet"
+ * flag.</li>
  * </ul>
  * <p>
- * Consequently, weapons, shields and dual-wielding are provided as complete bodies rendered together, with one animation
- * id per equipment combination, rather than relying on engine overlays. Resource names must be generated in a
- * case-insensitive-safe form, since the engine's own literals are mixed-case (e.g. {@code MGo1}).
+ * Design decision: weapons, shields and dual-wielding are to be provided as complete bodies rendered together, with
+ * one animation id per equipment combination, rather than relying on the engine overlays above. Generated resource
+ * names must be handled case-insensitively, since the engine's own literals are mixed-case (for example
+ * {@code MGo1}).
  * </p>
  */
 public final class EditorSupport {
