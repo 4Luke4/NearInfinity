@@ -115,8 +115,11 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
  * mismatch.</li>
  * <li>{@code Monster} builds {@code <resref>G1<code>} and {@code <resref>G2<code>}, with a code of up to two
- * characters (for example {@code MFIGG1AX}, {@code MKULG1SL}), and has a branch selected by the ability's "is bullet"
- * flag.</li>
+ * characters (for example {@code MFIGG1AX}, {@code MKULG1SL}). It also reads the word at offset 0x0A of the
+ * ability's animation block (the {@code "Is bullet?"} field at ability offset 0x36) and stores 4 in one member of the
+ * animation object and 0x34 in another when it is non-zero, or 3 and 0x33 when it is zero. In the BG2:EE data a sling
+ * ({@code SLNG01}) has that field set while a bow ({@code BOW01}) and a crossbow ({@code XBOW01}) do not. How the two
+ * members are used afterwards was not traced. The function contains the same instructions in all three builds.</li>
  * <li>{@code MonsterIcewind} builds {@code <resref><letter><seq>} and the east-facing variant
  * {@code <resref><letter><seq>E} for the twelve sequence codes {@code A1}, {@code A2}, {@code A3}, {@code A4},
  * {@code Gu}, {@code Sl}, {@code GH}, {@code Sd}, {@code Sc}, {@code Sp}, {@code Ca} and {@code Wk}. The letter is the
