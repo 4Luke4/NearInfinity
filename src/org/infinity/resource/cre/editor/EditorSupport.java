@@ -148,6 +148,17 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * first character of the item's animation code; there is no list of allowed letters, so the overlay depends only on
  * which BAM files exist (for example
  * {@code MBA1AA1} and {@code MBA1MGH}). No overlay is built for the death and twitch sequences.</li>
+ * <li>The body BAMs of {@code MonsterIcewind} are {@code <resref>} plus a two-character code, and the same code
+ * followed by {@code E} for the east half; the constructor skips the east halves when the global {@code MIRROR_BAM}
+ * is set. The constructor loads the east half of {@code A3} (the jab sequence) from {@code <resref>A2E}, not from
+ * {@code <resref>A3E}, while the overlays built by {@code EquipWeapon} do use {@code A3E}. {@code SetSequence}
+ * selects one BAM per sequence id: attack slash {@code A1}, attack backslash {@code A2}, attack jab {@code A3}, shoot
+ * {@code A4}, awake {@code Gu}, sleep {@code Sl}, die {@code De}, damage {@code GH}, head turn {@code Sd}, ready,
+ * emerge and hide {@code Sc}, conjure {@code Sp}, cast {@code Ca}, twitch {@code Tw} and walk {@code Wk}. If the slot
+ * of backslash, jab, shoot, conjure or cast holds no resource, the engine selects another one: {@code A1} for
+ * {@code A2}, {@code A2} for {@code A3} (the first fallback; the code beyond it was not followed), and {@code Sc} for
+ * {@code A4}, {@code Sp} and {@code Ca}. The overlay codes are therefore the body codes without {@code De} and
+ * {@code Tw}. The mapping and the fallbacks are the same in all three builds.</li>
  * </ul>
  * <p>
  * Design decision: weapons, shields and dual-wielding are to be provided as complete bodies rendered together, with
