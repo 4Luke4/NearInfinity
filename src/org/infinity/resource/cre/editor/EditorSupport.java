@@ -59,12 +59,15 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
  * overlay. {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
  * <li>{@code CItem::Equip} dispatches on the type returned by {@code CItem::TranslateAnimationType} (armor, helmet,
- * shield or weapon) to the matching virtual method. {@code CGameSprite::EquipAll} and
- * {@code CGameSprite::SelectWeaponAbility} also call {@code CItem::Equip} for the launcher that
- * {@code CGameSprite::GetLauncher} returns for the selected ability, so a launcher is a separate item with its own
- * animation code. The weapon path has a second {@code EquipWeapon} call site, used when the engine-internal equipment
- * index passed to {@code CItem::Equip} is 9 (the meaning of that index was not established). It appends {@code "O"} to
- * the code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
+ * shield or weapon) to the matching virtual method. The equipment index it takes follows the game's {@code SLOTS.IDS}
+ * (for example 0 amulet, 1 armor, 6 helmet, 9 shield, 10 fist, 35-38 the four weapon slots), not the slot order of the
+ * CRE file; this was confirmed by the ten indices {@code CGameSprite::EquipAll} equips in a fixed list, by
+ * {@code CGameSprite::DisableOffhand}, which tests the flags of the selected main-hand weapon, and by the vanilla
+ * creatures, whose weapons sit in CRE slot 9. {@code EquipAll} and {@code SelectWeaponAbility} also call
+ * {@code CItem::Equip} for the launcher that {@code CGameSprite::GetLauncher} returns for the selected ability, so a
+ * launcher is a separate item with its own animation code. The weapon path has a second {@code EquipWeapon} call site
+ * for a weapon-type item placed in the shield slot (index 9), i.e. an off-hand weapon: it appends {@code "O"} to the
+ * code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
  * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the supported overrides read the flags only to test bit 7
  * ({@code "Left-handed"}).</li>
  * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
