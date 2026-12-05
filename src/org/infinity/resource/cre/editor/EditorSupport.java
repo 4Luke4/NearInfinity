@@ -28,7 +28,8 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. Of the
  * class constructors, the INI handling and the key names read are the same in all builds, while the remainder of the
  * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors differs in IWD:EE. Class and method names
- * are the engine's own symbol names.
+ * are the engine's own symbol names. BG:SoD runs on the BG:EE executable and EET on the BG2:EE one, which is taken
+ * from the premise of this tool rather than verified here.
  * </p>
  * <ul>
  * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
@@ -58,12 +59,13 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
  * overlay. {@code MonsterOld} has no {@code EquipWeapon} override either.</li>
  * <li>{@code CItem::Equip} dispatches on the type returned by {@code CItem::TranslateAnimationType} (armor, helmet,
- * shield or weapon) to the matching virtual method. For a ranged attack, {@code CGameSprite::EquipAll} and
- * {@code CGameSprite::SelectWeaponAbility} also call {@code CItem::Equip} for the launcher returned by
- * {@code CGameSprite::GetLauncher}, so a launcher is a separate item with its own animation code. The weapon path has
- * a second {@code EquipWeapon} call site, used when the equipment slot argument is 9, which appends {@code "O"} to the
- * code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
- * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the other classes read just bit 7 ({@code "Left-handed"}).</li>
+ * shield or weapon) to the matching virtual method. {@code CGameSprite::EquipAll} and
+ * {@code CGameSprite::SelectWeaponAbility} also call {@code CItem::Equip} for the launcher that
+ * {@code CGameSprite::GetLauncher} returns for the selected ability, so a launcher is a separate item with its own
+ * animation code. The weapon path has a second {@code EquipWeapon} call site, used when the engine-internal equipment
+ * index passed to {@code CItem::Equip} is 9 (the meaning of that index was not established). It appends {@code "O"} to
+ * the code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
+ * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the supported overrides read the flags only to test bit 7 ({@code "Left-handed"}).</li>
  * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
  * strings ({@code resref_weapon1}, {@code resref_weapon2}) and build {@code <resref><code>G1}, {@code G1E},
  * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
