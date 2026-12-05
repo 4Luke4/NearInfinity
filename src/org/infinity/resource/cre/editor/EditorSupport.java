@@ -28,8 +28,10 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. Of the
  * class constructors, the INI handling and the key names read are the same in all builds, while the remainder of the
  * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors differs in IWD:EE. Class and method names
- * are the engine's own symbol names. BG:SoD runs on the BG:EE executable and EET on the BG2:EE one, which is taken
- * from the premise of this tool rather than verified here.
+ * are the engine's own symbol names. BG:SoD runs on the BG:EE executable: the Steam install of BG:EE ships SoD as
+ * the data archive {@code dlc/sod-dlc.zip}, which contains no executable or library, and its {@code Baldur.exe} is the
+ * inspected build. That EET runs on the BG2:EE executable is taken from the premise of this tool and was not verified
+ * here.
  * </p>
  * <ul>
  * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
