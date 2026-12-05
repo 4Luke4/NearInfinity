@@ -61,9 +61,13 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * <li>{@code CItem::Equip} dispatches on the type returned by {@code CItem::TranslateAnimationType} (armor, helmet,
  * shield or weapon) to the matching virtual method. The equipment index it takes follows the game's {@code SLOTS.IDS}
  * (for example 0 amulet, 1 armor, 6 helmet, 9 shield, 10 fist, 35-38 the four weapon slots), not the slot order of the
- * CRE file; this was confirmed by the ten indices {@code CGameSprite::EquipAll} equips in a fixed list, by
- * {@code CGameSprite::DisableOffhand}, which tests the flags of the selected main-hand weapon, and by the vanilla
- * creatures, whose weapons sit in CRE slot 9. {@code EquipAll} and {@code SelectWeaponAbility} also call
+ * CRE file. Evidence: the sprite's equipment array has 39 entries ({@code CGameSprite::RemoveBags} iterates exactly
+ * that many) and is directly followed by the selected-weapon byte, which {@code RemoveBags} resets to 10; the selected
+ * weapon is equipped separately from the ten fixed indices 0-9 that {@code CGameSprite::EquipAll} handles;
+ * {@code CGameSprite::DisableOffhand} tests the flags of the item at the selected index; {@code CItem::Equip} calls
+ * {@code DisableOffhand} for index 9, and unequips index 9 when the item is two-handed (bit 1); and vanilla creatures
+ * keep their weapons in CRE slot 9 while their animation codes match {@code resref_weapon1/2} exactly (for example the
+ * gnoll halberd {@code HALB01}, code {@code HB}). {@code EquipAll} and {@code SelectWeaponAbility} also call
  * {@code CItem::Equip} for the launcher that {@code CGameSprite::GetLauncher} returns for the selected ability, so a
  * launcher is a separate item with its own animation code. The weapon path has a second {@code EquipWeapon} call site
  * for a weapon-type item placed in the shield slot (index 9), i.e. an off-hand weapon: it appends {@code "O"} to the
