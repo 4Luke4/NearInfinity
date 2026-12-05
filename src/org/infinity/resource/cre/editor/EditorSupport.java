@@ -65,7 +65,8 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * animation code. The weapon path has a second {@code EquipWeapon} call site, used when the engine-internal equipment
  * index passed to {@code CItem::Equip} is 9 (the meaning of that index was not established). It appends {@code "O"} to
  * the code and sets item flag bit 10 ({@code "Off-handed"} in NI). Only {@code Character} tests that bit (it alone has
- * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the supported overrides read the flags only to test bit 7 ({@code "Left-handed"}).</li>
+ * {@code EquipOffHWeapon} and {@code Equip1HWeapon}); the supported overrides read the flags only to test bit 7
+ * ({@code "Left-handed"}).</li>
  * <li>{@code MonsterLayered} and {@code MonsterLayeredSpell} compare the item's animation code with exactly two
  * strings ({@code resref_weapon1}, {@code resref_weapon2}) and build {@code <resref><code>G1}, {@code G1E},
  * {@code G2} and {@code G2E}. At most two weapon codes can be served per id, and no overlay is drawn on a
