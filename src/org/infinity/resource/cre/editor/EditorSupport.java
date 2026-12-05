@@ -159,6 +159,26 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * {@code A2}, {@code A2} for {@code A3} (the first fallback; the code beyond it was not followed), and {@code Sc} for
  * {@code A4}, {@code Sp} and {@code Ca}. The overlay codes are therefore the body codes without {@code De} and
  * {@code Tw}. The mapping and the fallbacks are the same in all three builds.</li>
+ * <li>Overlay BAMs share the cycle layout of the body BAMs, as far as the engine is concerned. In
+ * {@code ChangeDirection} the body cell and the weapon overlay cell (the ones {@code EquipWeapon} fills) receive
+ * exactly the same cycle number. {@code Monster} plays cycle {@code 9*group + direction}, and for the directions past
+ * a threshold the mirrored cycle {@code 9*group + 16 - direction}, inside the same BAM. {@code MonsterLayered} plays
+ * {@code 8*group + direction/2} and {@code MonsterIcewind} {@code direction/2}; both switch to the east BAM past the
+ * threshold (the same choice for body and overlay), or, when {@code MIRROR_BAM} is set, stay on the west BAM and use
+ * {@code (17 - direction)/2}. These three functions are the same in all three builds. The frame counters are not
+ * shared: {@code Monster::IncrementFrame} calls slot 0 of {@code CVidCell}, {@code FrameAdvance}, which only
+ * increments the cell's own counter, on the body, the secondary body and the overlay cell in turn. The vanilla BAMs
+ * mostly agree. For each resref of the vanilla animation INIs of a family, every BAM named like an overlay of it was
+ * compared with its body (base game resources; the SoD archive of BG:EE was not scanned). {@code Monster}: 16, 28 and
+ * 40 pairs in BG:EE, BG2:EE and IWD:EE; {@code MonsterLayered}: 36 in each; {@code MonsterIcewind}: 208, 268 and
+ * 724. All pairs have the same number of cycles, except two {@code MonsterLayered} pairs in each game
+ * ({@code UVOLMG1} has 48 cycles against 40 for {@code UVOLG1}) and five {@code MonsterIcewind} pairs in IWD:EE
+ * ({@code MLIZCSC} has 8 against 5 for {@code MLIZSC}). The frames per cycle are identical for most pairs but not for
+ * all: for example {@code MASGG1BW} has 91 frames in cycles 18 and 19 where {@code MASGG1} has 93, and
+ * {@code MLIZCSD} has 74 frames where {@code MLIZSD} has 30. Equal frame counts are therefore the common case, not a
+ * rule the data enforces. What the engine does when the counts differ was not traced; nor was the formula of
+ * {@code MonsterLayeredSpell::ChangeDirection}, which is identical across the three builds but was not compared with
+ * the one of {@code MonsterLayered}.</li>
  * </ul>
  * <p>
  * Design decision: weapons, shields and dual-wielding are to be provided as complete bodies rendered together, with
