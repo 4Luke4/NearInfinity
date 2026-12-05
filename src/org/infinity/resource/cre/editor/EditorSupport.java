@@ -49,6 +49,22 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * 0x8### ({@code 8000}). The vanilla 0x2### INIs use {@code [monster_layered]}, which {@code MonsterLayeredSpell}
  * does not read, so vanilla 0x2### ids come from the fallback table; for this family the INI path is established from
  * the code only.</li>
+ * <li>The engine does not look up {@code ANIMATE.IDS} to render a creature. The executables contain no string
+ * {@code animate} (searched case-insensitively, as ASCII and as UTF-16LE, in all three builds), and the selection of
+ * the animation class and of the INI resource above uses the numeric id only. The id list loader
+ * ({@code CAIIdList}: both {@code LoadList} overloads and both constructors) is called, in all three builds and
+ * including static functions, only from: the {@code CAIScriptFile} constructor, which loads {@code TRIGGER},
+ * {@code ACTION} and {@code OBJECT}; the {@code CRuleTables} constructor, which loads seven lists held in static
+ * strings ({@code NO_DECODE_LIST}, {@code INSTANT_ACTIONS}, {@code ALLOW_WHILE_SLEEPING_ACTIONS},
+ * {@code CHASE_ACTIONS}, {@code VEF_PROJECTILES}, {@code PROJECTILES} and {@code STATS}); the {@code CInfGame}
+ * constructor, which loads {@code SAVE_OBJECT_LIST_NAME}; and {@code CAIScriptFile::ParseInt}/{@code DecompileInt},
+ * which receive the list name as a parameter. The name given to those two comes from the parameter specification in
+ * {@code ACTION.IDS} and {@code TRIGGER.IDS}, which is data: the {@code ACTION.IDS} of all three games declares
+ * {@code Polymorph(I:AnimationType*Animate)}. Only the symbol names of those static strings were read, not their
+ * literal values; no literal in the executables spells {@code animate}. Therefore {@code ANIMATE.IDS} matters only
+ * for the symbolic names used when scripts are compiled or decompiled, and for Near Infinity itself, which reads it to
+ * name animations. An animation id missing from {@code ANIMATE.IDS} is still resolved by the engine through its
+ * numeric value; whether the script compiler accepts a bare number was not traced.</li>
  * <li>{@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} match INI keys through a token made of the key's
  * first four characters (case-insensitive; for example {@code resref} is recognized as {@code RESR}).
  * {@code MonsterLayered} compares exact lowercase key names and reads {@code resref}, {@code resref_weapon1},
