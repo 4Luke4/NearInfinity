@@ -23,10 +23,12 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * <h2>Engine facts the editor design relies on</h2>
  * <p>
  * Determined by inspecting the BG:EE, BG2:EE and IWD:EE 2.7.3.0 executables together with their symbols, and checked
- * against resource names found in the installed games. The code cited below was compared across the three builds
- * and is identical, apart from the placement of compiler-generated jump tables and from the fixed per-id fallback
- * tables in the class constructors, which differ between games. Class and method names are the engine's own symbol
- * names.
+ * against resources of the installed games. The {@code EquipWeapon} overrides, {@code SetAnimationType}, the
+ * {@code Unmarshal} functions, {@code CItem::Equip} and {@code CItem::TranslateAnimationType} were compared across the
+ * three builds and contain the same instructions, apart from the placement of compiler-generated jump tables. Of the
+ * class constructors, the INI handling and the key names read are the same in all builds, while the remainder of the
+ * {@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} constructors differs in IWD:EE. Class and method names
+ * are the engine's own symbol names.
  * </p>
  * <ul>
  * <li>{@code CGameAnimationType::SetAnimationType} selects the engine class from the animation id alone, using fixed
@@ -35,17 +37,20 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * {@code Monster} otherwise (see {@link AnimationInfo.Type#MONSTER_OLD} and {@link AnimationInfo.Type#MONSTER}).
  * A new id cannot change which class handles it.</li>
  * <li>Every supported class first tries to load an INI resource named after the animation id (four lowercase hex
- * digits, e.g. {@code e265}) and reads its attributes from it; the vanilla games ship such INI files for ids of all
- * four families. Only if that INI is missing does the constructor fall back to fixed per-id tables. A new animation id
- * can therefore be defined with resources only (an INI plus BAM files) in every supported family. The INI section is
- * {@code [monster_layered]} (0x8###), {@code [monster_layered_spell]} (0x2###), {@code [monster]} and
- * {@code [monster_old]} (0x7###) or {@code [monster_icewind]} (0xE###), in addition to {@code [general]}. All of them
- * read a {@code resref} key, which is the prefix of the BAM names.</li>
- * <li>The 0x7###, 0x2### and 0xE### classes match most INI keys through a token made of the key's first four
- * characters (case-insensitive; for example {@code resref} is recognized as {@code RESR}), whereas
- * {@code MonsterLayered} (0x8###) compares exact lowercase key names. {@code MonsterLayered} reads
- * {@code resref_weapon1}, {@code resref_weapon2} and {@code hide_weapons}, and {@code MonsterLayeredSpell} reads
- * {@code resref_weapon1} and {@code resref_weapon2}, by exact name.</li>
+ * digits, e.g. {@code e265}). The INI must contain {@code [general]} and the class section, which is
+ * {@code [monster_layered]} (0x8###), {@code [monster_layered_spell]} (0x2###), {@code [monster]} or
+ * {@code [monster_old]} (0x7###) or {@code [monster_icewind]} (0xE###); all of them read a {@code resref} key, the
+ * prefix of the BAM names. If the INI or its class section is missing, the constructor falls back to fixed per-id
+ * tables. A new animation id can therefore be defined with resources only (an INI plus BAM files). Vanilla INIs with
+ * the class section and {@code resref} were read for 0x7### ({@code 7a00}, {@code 7f14}), 0xE### ({@code e265}) and
+ * 0x8### ({@code 8000}). The vanilla 0x2### INIs use {@code [monster_layered]}, which {@code MonsterLayeredSpell}
+ * does not read, so vanilla 0x2### ids come from the fallback table; for this family the INI path is established from
+ * the code only.</li>
+ * <li>{@code Monster}, {@code MonsterOld} and {@code MonsterIcewind} match INI keys through a token made of the key's
+ * first four characters (case-insensitive; for example {@code resref} is recognized as {@code RESR}).
+ * {@code MonsterLayered} compares exact lowercase key names and reads {@code resref}, {@code resref_weapon1},
+ * {@code resref_weapon2} and {@code hide_weapons}. {@code MonsterLayeredSpell} mixes both: tokens for most keys, and
+ * exact names for {@code resref}, {@code resref_weapon1} and {@code resref_weapon2}.</li>
  * <li>Equipment overlays are applied through the virtual {@code EquipWeapon} (called from {@code CItem::Equip} with a
  * code derived from the item header's animation field). {@code EquipShield} and {@code EquipHelmet} are overridden only
  * by {@code Character} and {@code CharacterOld}, so none of the four supported families has a shield or helmet
@@ -57,10 +62,11 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * <li>{@code Monster} builds {@code <resref>G1<code>} and {@code <resref>G2<code>}, with a code of up to two
  * characters (for example {@code MFIGG1AX}, {@code MKULG1SL}), and has a branch selected by the ability's "is bullet"
  * flag.</li>
- * <li>{@code MonsterIcewind} builds {@code <resref><letter><seq>} and the east-facing variant {@code <resref><letter><seq>E}
- * for the twelve sequence codes {@code A1}, {@code A2}, {@code A3}, {@code A4}, {@code Gu}, {@code Sl}, {@code GH},
- * {@code Sd}, {@code Sc}, {@code Sp}, {@code Ca} and {@code Wk}. The letter is the first character of the item's
- * animation code; there is no list of allowed letters, so the overlay depends only on which BAM files exist (for example
+ * <li>{@code MonsterIcewind} builds {@code <resref><letter><seq>} and the east-facing variant
+ * {@code <resref><letter><seq>E} for the twelve sequence codes {@code A1}, {@code A2}, {@code A3}, {@code A4},
+ * {@code Gu}, {@code Sl}, {@code GH}, {@code Sd}, {@code Sc}, {@code Sp}, {@code Ca} and {@code Wk}. The letter is the
+ * first character of the item's animation code; there is no list of allowed letters, so the overlay depends only on
+ * which BAM files exist (for example
  * {@code MBA1AA1} and {@code MBA1MGH}). No overlay is built for the death and twitch sequences.</li>
  * </ul>
  * <p>
