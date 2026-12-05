@@ -30,10 +30,25 @@ import org.infinity.resource.cre.decoder.util.AnimationInfo;
  * tables, were compared the same way: BG:EE and BG2:EE are identical, and IWD:EE has the same instruction sequence
  * with the same called symbols and string operands. It differs only in the displacements of its calls and
  * table accesses, since the functions sit at other addresses, and the jump tables and the index table inside the
- * functions hold the same entries relative to the start of the function. Besides string literals, the constructors
- * refer only to engine-wide named constants and objects (for example {@code MIRROR_BAM}, {@code TYPE_RANGE},
- * {@code DIR_N}); the contents of those were not compared. The BG:EE and BG2:EE executables are distinct files, so
- * these comparisons involve three independent binaries. Class and method names
+ * functions hold the same entries relative to the start of the function. The {@code MonsterLayered} and
+ * {@code MonsterLayeredSpell} constructors are the same in all three builds in the same sense. Besides string literals
+ * and their own vtables, the constructors of these five classes refer to eight named objects (every RIP-relative
+ * operand of theirs resolves to a symbol or a string), all of which were read in the three builds.
+ * {@code CGameSprite::DIR_N} and {@code DIR_NNE}, {@code CVidPalette::SHADOW_ENTRY} (byte 1) and
+ * {@code CVidPalette::TYPE_RANGE} (word 0x0100) are constants with the same values in all three builds; so is the
+ * whole {@code DIR_*} family: {@code S}=0, {@code SSW}=1, {@code SW}=2, {@code SWW}=3, {@code W}=4, {@code NWW}=5,
+ * {@code NW}=6, {@code NNW}=7, {@code N}=8, {@code NNE}=9, {@code NE}=10, {@code NEE}=11, {@code E}=12,
+ * {@code SEE}=13, {@code SE}=14, {@code SSE}=15. The rest is runtime state: the {@code g_pBaldurChitin} pointer, the
+ * security cookie, the MFC string {@code _afxPchNil}, and {@code CGameAnimationType::MIRROR_BAM}. The last is an
+ * integer in the zero-initialized part of {@code .data}. Of its 307 references in each build, 303 are comparisons, 3
+ * are loads and one is a store; none takes its address, and no pointer to it exists in the image. The store is in
+ * {@code CBaldurChitin::LoadOptions}, which sets it from the {@code Sprite Mirror} key of the {@code Program Options}
+ * section (read through {@code BGGetPrivateProfileInt}, with the current value, so 0, as default);
+ * {@code SaveOptions} writes it back. When it is non-zero, the {@code MonsterIcewind} and {@code MonsterLayered}
+ * constructors skip the east BAMs and their {@code ChangeDirection} mirrors the west ones, so such a creature needs no
+ * east halves. The {@code MonsterLayeredSpell} and {@code MonsterOld} constructors compare it right before loading
+ * the {@code G1E} BAM, which was not followed further; {@code Monster} does not refer to it. The BG:EE and BG2:EE
+ * executables are distinct files, so these comparisons involve three independent binaries. Class and method names
  * are the engine's own symbol names. BG:SoD runs on the BG:EE executable: the Steam install of BG:EE ships SoD as
  * the data archive {@code dlc/sod-dlc.zip}, which contains no executable or library, and its {@code Baldur.exe} is the
  * inspected build. That EET runs on the BG2:EE executable is taken from the premise of this tool and was not verified
